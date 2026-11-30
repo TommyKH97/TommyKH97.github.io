@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="nb">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Temperaturovervåking | Sikkerhet og diskusjon</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Sikkerhet og diskusjon</h1>
+        <p>Sikkerhetstiltak, personvern og begrensninger</p>
+        <p>Tommy Hansen</p>
+    </header>
+
+    <nav aria-label="Hovedmeny">
+        <a href="index.html">Forside</a>
+        <a href="system.html">System og implementering</a>
+        <a href="resultater.html">Resultater</a>
+        <a href="sikkerhet.html" aria-current="page">Sikkerhet og diskusjon</a>
+        <a href="oppsummering.html">Oppsummering og kilder</a>
+        <a href="video.html">Video</a>
+    </nav>
+<main>
+
+    <section>
+        <h2>Innhold på siden</h2>
+
+        <ul>
+            <li><a href="#tiltak">Implementerte sikkerhetstiltak</a></li>
+            <li><a href="#risiko">Gjenstående risiko</a></li>
+            <li><a href="#datakvalitet">Datakvalitet og tilgjengelighet</a></li>
+            <li><a href="#personvern">GDPR og personvern</a></li>
+            <li><a href="#diskusjon">Samlet diskusjon</a></li>
+        </ul>
+
+        <p>
+            Sikkerhetsvurderingen omfatter kommunikasjonen mellom programmene, tilgangen til databasen og visningen av temperaturdata.
+            Vurderingen skiller mellom gjennomførte tiltak og anbefalte forbedringer.
+        </p>
+    </section>
+
+    <section id="tiltak">
+        <h2>Implementerte sikkerhetstiltak</h2>
+
+        <h3>Parameterbinding mot SQL injection</h3>
+
+        <p>
+            Dataloggeren bruker en parameterisert SQL-spørring ved innsetting av temperatur.
+            Verdien sendes separat fra SQL-strukturen, fremfor å settes inn som tekst i kommandoen.
+        </p>
+
+        <pre><code>cursor.execute(
+    "INSERT INTO dbo.TemperatureLog (Temperature) VALUES (?)",
+    (temperature,)
+)</code></pre>
+
+        <p>
+            Spørsmålstegnet er en plassholder for temperaturverdien. 
+            Parameterbinding er et sentralt tiltak mot SQL injection <a href="oppsummering.html#kilde-sql">[10]</a>.
+        </p>
+
+        <h3>Begrensede databaseprivilegier</h3>
+
+        <p>
+            Loggeren og nettapplikasjonen bruker separate databasebrukere med rettigheter tilpasset oppgavene deres.
+        </p>
+
+        <table>
+            <caption>Applikasjonenes tilgang til TemperatureLog</caption>
+
+            <thead>
+                <tr>
+                    <th scope="col">Bruker</th>
+                    <th scope="col">Rettighet</th>
+                    <th scope="col">Oppgave</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <tr>
+                    <td>iot_logger</td>
+                    <td>INSERT</td>
+                    <td>Lagre temperaturverdier</td>
+                </tr>
+                <tr>
+                    <td>iot_reader</td>
+                    <td>SELECT</td>
+                    <td>Lese temperaturhistorikk</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p>
+            Ingen av applikasjonene bruker sa eller administratorbrukeren. 
+            Begrensede rettigheter reduserer hvilke handlinger en kompromittert databaseinnlogging kan utføre <a href="oppsummering.html#kilde-sql">[10]</a>.
+        </p>
+
+        <h3>Kryptering og passordhåndtering</h3>
+
+        <p>
+            Databaseforbindelsene bruker TLS med sertifikatkontroll. 
+            Dette beskytter data under overføring og kontrollerer serverens sertifikat.
+        </p>
+
+        <p>
+            Loggeren leser passord uten å vise det på skjermen. 
+            Under lokal utvikling bruker nettapplikasjonen User Secrets.
+            I Azure ligger tilkoblingsstrengen i applikasjonens konfigurasjon.
+        </p>
+
+        <p>
+            Dette holder passord utenfor kildekoden.
+            User Secrets er likevel ikke et kryptert passordhvelv. 
+            Tilgangen til utviklingsmaskinen og Azure-konfigurasjonen må også beskyttes.
+        </p>
+
+        <h3>Feilmeldinger til brukeren</h3>
+
+        <p>
+            Nettapplikasjonen viser en generell melding dersom data ikke kan hentes fra databasen. 
+            Interne feildetaljer vises ikke til besøkende.
+        </p>
+    </section>
+
+    <section id="risiko">
+        <h2>Gjenstående risiko</h2>
+
+        <p>
+            Tiltakene ovenfor beskytter deler av løsningen. 
+            Det er fortsatt svakheter i løsningen som kan forberedes.
+        </p>
+
+        <table>
+            <caption>
+                Identifiserte svakheter og mulige forbedringer
+            </caption>
+
+            <thead>
+                <tr>
+                    <th scope="col">Svakhet</th>
+                    <th scope="col">Mulig konsekvens</th>
+                    <th scope="col">Anbefalt forbedring</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <tr>
+                    <td>
+                        Anonym OPC UA uten signering og kryptering
+                    </td>
+                    <td>
+                        Uvedkommende med tilgang til endepunktet kan få tilgang til eller påvirke data
+                    </td>
+                    <td>
+                        SignAndEncrypt, gyldige sertifikater og tilgangskontroll
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        Offentlig nettapplikasjon uten innlogging
+                    </td>
+                    <td>
+                        Temperaturhistorikken er åpent tilgjengelig
+                    </td>
+                    <td>
+                        Innlogging og autorisasjon om prosessdataene skal være interne
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        Bred nettverkstilgang fra Azure-tjenester
+                    </td>
+                    <td>
+                        Flere kilder enn nødvendig kan forsøke å koble til SQL-serveren
+                    </td>
+                    <td>
+                        Begrense brannmurreglene til nødvendige forbindelser
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        Manglende kontroll av ferske prosessverdier
+                    </td>
+                    <td>
+                        Gamle verdier kan lagres med nye lagringstidspunkter
+                    </td>
+                    <td>
+                        Kontrollere kildetidsstempel, sekvensnummer eller heartbeat
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        Brudd i nettverk eller databaseforbindelse
+                    </td>
+                    <td>
+                        Avbrutt logging og manglende historikk
+                    </td>
+                    <td>
+                        Buffer og kontrollert gjenoppkobling
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p>
+            Forbedringene i tabellen er anbefalinger og er ikke dokumentert eller testet i simulatorløsningen.
+        </p>
+
+    </section>
+
+    <section id="datakvalitet">
+        <h2>Datakvalitet og tilgjengelighet</h2>
+
+        <h3>Lagringstidspunkt og prosessaktivitet</h3>
+
+        <p>
+            Feltet LoggedAt viser når databasen mottok raden. 
+            Det viser ikke nødvendigvis når en ny temperaturverdi ble produsert.
+        </p>
+
+        <p>
+            Hvis simulatoren stopper, kan OPC UA-serveren beholde siste verdi.
+            Loggeren kan fortsette å lese denne verdien og legge inn nye rader.
+            Statusen Nylig lagret bekrefter derfor databaseaktivitet, men ikke alene aktivitet i simulatoren.
+        </p>
+
+        <p>
+            En uendret temperatur er heller ikke i seg selv en feil. 
+            Ved stabil regulering forventes temperaturen å ligge nær settpunktet.
+        </p>
+
+        <h3>Kommunikasjonsbrudd</h3>
+
+        <p>
+            Reguleringen kjører lokalt og er uavhengig av nettsidens oppdatering.
+            Et avbrudd mot Azure trenger derfor ikke å stoppe den lokale reguleringen.
+            Lagring og nettbasert overvåking påvirkes likevel av avbruddet.
+        </p>
+
+    </section>
+
+    <section id="personvern">
+        <h2>GDPR og personvern</h2>
+
+        <p>
+            Temperaturtabellen inneholder simulerte prosessverdier uten kobling til personer.
+            Kontoinformasjon, brukernavn og eventuelle IP-adresser i logger kan likevel være personopplysninger <a href="oppsummering.html#kilde-personopplysninger">[11]</a>.
+        </p>
+
+        <h3>Personvern ved reell drift</h3>
+
+        <p>
+            Ved behandling av personopplysninger må formål og behandlingsgrunnlag avklares. 
+            Innsamlingen skal begrenses til nødvendige opplysninger, og lagringstiden må tilpasses formålet <a href="oppsummering.html#kilde-personvern">[12]</a>.
+        </p>
+
+        <ul>
+            <li>
+                Avklare hvilke personopplysninger som inngår i kontoer og logger.
+            </li>
+            <li>
+                Bestemme hvem som har tilgang og hvordan opplysningene slettes.
+            </li>
+            <li>
+                Informere brukerne om behandlingen og vurdere databehandleravtaler.
+            </li>
+        </ul>
+
+
+        <h3>Eksterne tjenester</h3>
+
+        <p>
+            Temperaturappen laster Chart.js fra en ekstern CDN. Nettleseren sender dermed en forespørsel til en annen tjeneste. 
+            Dette bør inngå i personvernvurderingen.
+            Lokal lagring av biblioteket er en mulig forbedring.
+        </p>
+
+        <p>
+            Denne HTML-nettrapporten kobler ikke direkte til temperaturdatabasen.
+            Den dokumenterer systemet med tekst, figurer og lenker.
+        </p>
+    </section>
+
+    <section id="diskusjon">
+        <h2>Samlet diskusjon</h2>
+
+        <p>
+            Løsningen viser hvordan lokal regulering kan kombineres med sentral lagring og nettbasert overvåking. 
+            Oppdelingen gjør det mulig å undersøke funksjonene hver for seg og begrense databaseadgangen per applikasjon.
+        </p>
+
+        <p>
+            Parameterbinding, separate databasebrukere og krypterte databaseforbindelser reduserer flere risikoer. 
+            Tiltakene erstatter likevel ikke sikker OPC UA-kommunikasjon, tilgangskontroll eller kontroll av datakvaliteten.
+        </p>
+
+        <p>
+            Simulatorløsningen dokumenterer funksjon og dataflyt.
+        </p>
+    </section>
+
+    <p>
+        <a href="oppsummering.html">Videre til oppsummering og kilder</a>
+    </p>
+
+</main>
+
+    <footer>
+        <p>Tommy Hansen | Temperaturregulering og overvåking</p>
+    </footer>
+
+</body>
+</html>

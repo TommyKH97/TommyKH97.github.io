@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="nb">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Temperaturovervåking | Forside</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Temperaturregulering og overvåking</h1>
+        <p>Simulert luftvarmer med PI-regulering, OPC UA og Microsoft Azure</p>
+        <p>Tommy Klepsvik Hansen</p>
+    </header>
+
+    <nav aria-label="Hovedmeny">
+        <a href="index.html" aria-current="page">Forside</a>
+        <a href="system.html">System og implementering</a>
+        <a href="resultater.html">Resultater</a>
+        <a href="sikkerhet.html">Sikkerhet og diskusjon</a>
+        <a href="oppsummering.html">Oppsummering og kilder</a>
+        <a href="video.html">Video</a>
+    </nav>
+
+<main>
+
+    <section>
+        <h2>Temperaturregulering med nettbasert overvåking</h2>
+
+        <p>
+            Systemet regulerer temperaturen med en simulert luftvarmer og gjør temperaturhistorikken tilgjengelig i en nettleser.
+            Formålet er å holde temperaturen nær et ønsket settpunkt og gi brukeren oversikt over temperaturutviklingen.
+        </p>
+
+        <p>
+            Løsningen kombinerer en lokal reguleringsapplikasjon i Python, kommunikasjon gjennom OPC UA og lagring i Azure SQL. 
+            En nettapplikasjon i Azure App Service presenterer temperaturdataene.
+        </p>
+    </section>
+
+    <section>
+        <h2>Systemoversikt</h2>
+
+        <p>
+            Simulatoren, PI-regulatoren, OPC UA-serveren og dataloggeren kjører på PC lokalt. 
+            Databasen og nettapplikasjonen kjører i Microsoft Azure. 
+            Nettleseren kan brukes på samme PC eller en annen enhet.
+        </p>
+
+        <figure>
+            <img src="bilder/systemoversikt.png"
+                 alt="Regulering og datalogging på PC sender
+                      temperaturdata til Azure SQL.
+                      Nettapplikasjonen leser historikken
+                      og viser den i nettleseren.">
+
+            <figcaption>
+                Figur 1: Overordnet systemoversikt. 
+                Pilene viser dataflyten fra lokal regulering til lagring og nettbasert overvåking.
+            </figcaption>
+        </figure>
+
+        <p>
+            En separat datalogger overfører temperaturverdiene fra OPC UA-serveren til databasen. 
+            Nettapplikasjonen leser de lagrede dataene. 
+            Reguleringen foregår lokalt og er uavhengig av hvor ofte nettsiden oppdateres.
+        </p>
+    </section>
+
+    <section>
+        <h2>Hva løsningen demonstrerer</h2>
+
+        <ul>
+            <li>
+                Simulering av en luftvarmer med en diskret prosessmodell og PI-regulator.
+            </li>
+            <li>
+                Frekvensanalyse og regulatorinnstilling med Ziegler-Nichols-metoden.
+            </li>
+            <li>
+                Overføring av temperaturdata gjennom OPC UA til en separat datalogger.
+            </li>
+            <li>
+                Lagring i Azure SQL og visning av temperaturhistorikk i en nettapplikasjon.
+            </li>
+        </ul>
+
+        <p>
+            Simulatorresultatene viser at temperaturen nærmer seg settpunktet på 30 °C. Dataflyten er demonstrert fra simulatoren til databasen og videre til nettleseren.
+        </p>
+    </section>
+
+    <section>
+        <h2>Rapportens innhold</h2>
+
+        <ul>
+            <li>
+                <a href="system.html">System og implementering</a>
+                forklarer modellen, regulatoren, kommunikasjonen og programmene.
+            </li>
+            <li>
+                <a href="resultater.html">Resultater</a>
+                presenterer frekvensanalysen, reguleringsresponsen og nettbasert overvåking.
+            </li>
+            <li>
+                <a href="sikkerhet.html">Sikkerhet og diskusjon</a>
+                vurderer gjennomførte tiltak, risiko, personvern og begrensninger.
+            </li>
+            <li>
+                <a href="oppsummering.html">Oppsummering og kilder</a>
+                samler konklusjonen, videre arbeid og referansene.
+            </li>
+        </ul>
+    </section>
+
+</main>
+
+    <footer>
+        <p>Tommy Hansen | Temperaturregulering og overvåking</p>
+    </footer>
+
+</body>
+</html>

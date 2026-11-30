@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="nb">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Temperaturovervåking | System og implementering</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>System og implementering</h1>
+        <p>Oppbygning, regulering og overføring av temperaturdata</p>
+        <p>Tommy Klepsvik Hansen</p>
+    </header>
+
+    <nav aria-label="Hovedmeny">
+        <a href="index.html">Forside</a>
+        <a href="system.html" aria-current="page">System og implementering</a>
+        <a href="resultater.html">Resultater</a>
+        <a href="sikkerhet.html">Sikkerhet og diskusjon</a>
+        <a href="oppsummering.html">Oppsummering og kilder</a>
+        <a href="video.html">Video</a>
+    </nav>
+
+<main>
+
+    <section>
+        <h2>Innhold på siden</h2>
+
+        <ul>
+            <li><a href="#oppbygning">Systemets oppbygning</a></li>
+            <li><a href="#simulator">Prosessmodell og simulator</a></li>
+            <li><a href="#regulator">PI-regulator</a></li>
+            <li><a href="#opc">OPC UA-kommunikasjon</a></li>
+            <li><a href="#database">Datalogging og datamodell</a></li>
+            <li><a href="#nettapp">Nettapplikasjon og Azure</a></li>
+        </ul>
+    </section>
+
+    <section id="oppbygning">
+        <h2>Systemets oppbygning</h2>
+
+        <p>
+            Systemet består av separate programmer for simulering og regulering, datalogging og overvåking.
+            Python-programmene kjører lokalt på PC.
+            Databasen og nettapplikasjonen kjører i Azure.
+        </p>
+
+        <figure>
+            <img src="bilder/systemdetaljer.png" alt="Simulatoren skriver temperaturen til Integration Objects OPC UA-server.
+                 Dataloggeren leser temperaturen og lagrer den i Azure SQL. Nettapplikasjonen leser historikken.">
+
+            <figcaption>
+                Figur 2: Systemets komponenter og dataflyt.
+                Simulatoren og dataloggeren er separate OPC UA-klienter.
+            </figcaption>
+        </figure>
+
+        <h3>Valg av teknologi</h3>
+
+        <p>
+            Python brukes til modellberegning, regulering og frekvensanalyse. 
+            OPC UA gir simulatoren og dataloggeren et felles grensesnitt for temperaturdata.
+            Denne oppdelingen gjør at regulatoren ikke trenger direkte tilgang til databasen.
+        </p>
+
+        <p>
+            SQL organiserer temperaturhistorikken i en tabell.
+            ASP.NET Core med C# og Razor Pages brukes til å hente og presentere historikken i en nettleser.
+        </p>
+
+        <h3>Programstruktur</h3>
+
+        <ul>
+            <li>
+                <code>industry4_OPC.py</code> inneholder prosessmodellen, PI-regulatoren og skriving av temperatur til OPC UA-serveren.
+            </li>
+            <li>
+                <code>frequency_analysis.py</code> beregner frekvensrespons og stabilitetsmarginer.
+            </li>
+            <li>
+                <code>database_logger.py</code> leser temperatur fra OPC UA og lagrer den i Azure SQL.
+            </li>
+            <li>
+                <code>Index.cshtml.cs</code> henter data, mens <code>Index.cshtml</code> bygger nettapplikasjonens visning.
+            </li>
+        </ul>
+    </section>
+
+    <section id="simulator">
+        <h2>Prosessmodell og simulator</h2>
+
+        <p>
+            Luftvarmeren beskrives med en førsteordens modell med tidsforsinkelse. 
+            Modellen beregner hvordan temperaturen endrer seg som følge av styresignalet og omgivelsestemperaturen <a href="oppsummering.html#kilde-modell">[1]</a>.
+        </p>
+
+        <table>
+            <caption>Parametere i prosessmodellen</caption>
+
+            <thead>
+                <tr>
+                    <th scope="col">Parameter</th>
+                    <th scope="col">Verdi</th>
+                    <th scope="col">Betydning</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <tr>
+                    <td>Prosessforsterkning K</td>
+                    <td>3,5 °C/V</td>
+                    <td>Temperaturendring per volt i likevekt</td>
+                </tr>
+                <tr>
+                    <td>Tidskonstant τ</td>
+                    <td>22 s</td>
+                    <td>Prosessens treghet</td>
+                </tr>
+                <tr>
+                    <td>Tidsforsinkelse</td>
+                    <td>2 s</td>
+                    <td>Forsinkelse i virkningen av styresignalet</td>
+                </tr>
+                <tr>
+                    <td>Omgivelsestemperatur</td>
+                    <td>21,5 °C</td>
+                    <td>Temperatur uten tilført varme i modellen</td>
+                </tr>
+                <tr>
+                    <td>Tidssteg Δt</td>
+                    <td>0,1 s</td>
+                    <td>Simulert tid mellom beregningene</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>Diskret beregning</h3>
+
+        <p>
+            Euler-metoden brukes til å beregne temperaturen stegvis. 
+            Hver oppdatering tar utgangspunkt i forrige temperatur og den beregnede endringen gjennom ett tidssteg.
+        </p>
+
+        <pre><code>T[k+1] = T[k] + (Δt/τ) · (-T[k] + K · u[k-d] + T_a)</code></pre>
+
+        <p>
+            Her er T temperaturen, u styresignalet og T_a omgivelsestemperaturen. 
+            Tidsforsinkelsen lagres som en kø med tidligere styresignaler.
+            Med Δt = 0,1 s tilsvarer to sekunders forsinkelse d = 20 steg.
+        </p>
+
+        <p>
+            Modellen bruker dermed et tidligere styresignal ved beregning av temperaturendringen.
+        </p>
+    </section>
+
+    <section id="regulator">
+        <h2>PI-regulator</h2>
+
+        <p>
+            PI-regulatoren er implementert diskret i Python. 
+            Reguleringsfeilen beregnes som settpunktet minus den simulerte temperaturen.
+        </p>
+
+        <pre><code>e[k] = settpunkt[k] - temperatur[k]</code></pre>
+
+        <p>
+            Proporsjonalleddet reagerer direkte på feilen.
+            Integralleddet summerer feilen over tid og reduserer et varig avvik fra settpunktet.
+        </p>
+
+        <h3>Begrensning og anti-windup</h3>
+
+        <p>
+            Styresignalet begrenses til området 0-5 V.
+            Anti-windup hindrer videre integraloppbygging når regulatoren forsøker å drive signalet videre utenfor disse grensene.
+        </p>
+
+        <p>
+            Dette reduserer risikoen for at et stort opparbeidet integral gir langvarig metning og treg tilbakegang.
+        </p>
+
+        <h3>Regulatorinnstilling</h3>
+
+        <p>
+            Parameterverdiene beregnes med Ziegler-Nichols' frekvensresponsmetode <a href="oppsummering.html#kilde-stabilitet">[3]</a>.
+            Implementasjonen bruker Kp = 2,29 V/°C og Ti = 6,46 s. Settpunktet er 30 °C.
+        </p>
+
+        <p>
+            Beregningene og de modellbaserte resultatene presenteres på <a href="resultater.html">resultatsiden</a>.
+        </p>
+    </section>
+
+    <section id="opc">
+        <h2>OPC UA-kommunikasjon</h2>
+
+        <p>
+            Integration Objects OPC UA Server Simulator brukes som en separat server. 
+            Simulatoren og dataloggeren er hver sin klient som kobler til serveren <a href="oppsummering.html#kilde-opc-python">[4]</a> <a href="oppsummering.html#kilde-opc-server">[5]</a>.
+        </p>
+
+        <p>
+            Simulatoren skriver temperaturen til Tag7.
+            Dataloggeren leser fra den samme variabelen.
+            Tag7 bruker datatypen Double, slik at temperaturens desimaler beholdes.
+        </p>
+
+        <p>
+            OPC UA skiller dermed produksjonen av prosessdata fra lagringen. OPC UA CLIENT fra integration objects ble brukt som et separat klientprogram til å kontrollere verdien på serveren.
+        </p>
+
+        <p>
+            Den lokale forbindelsen bruker anonym tilgang uten signering og kryptering.
+            Begrensningene ved dette oppsettet diskuteres under <a href="sikkerhet.html">sikkerhet og diskusjon</a>.
+        </p>
+    </section>
+
+    <section id="database">
+        <h2>Datalogging og datamodell</h2>
+
+        <p>
+            Dataloggeren kjører som en separat Python-applikasjon. 
+            Den leser temperaturen fra OPC UA-serveren omtrent hvert sekund og lagrer den i databasen IoT i Azure SQL.
+            Databasekommunikasjonen bruker pyodbc <a href="oppsummering.html#kilde-python-sql">[6]</a>.
+        </p>
+
+        <h3>Innsetting av temperatur</h3>
+
+        <p>
+            Innsettingen bruker en parameterisert SQL-spørring. 
+            Temperaturen sendes som en separat verdi til plassholderen i spørringen.
+        </p>
+
+        <pre><code>cursor.execute(
+    "INSERT INTO dbo.TemperatureLog (Temperature) VALUES (?)",
+    (temperature,)
+)</code></pre>
+
+        <p>
+            Etter innsettingen bekreftes transaksjonen med <code>commit()</code>.
+            Parameterbinding og tilgangsrettigheter forklares nærmere på <a href="sikkerhet.html">sikkerhetssiden</a>.
+        </p>
+
+        <h3>ER-diagram</h3>
+
+        <p>
+            Datamodellen inneholder én entitet, TemperatureLog. 
+            Id er primærnøkkel.
+            Det finnes ingen relasjoner til andre tabeller i den nåværende modellen.
+        </p>
+
+        <figure>
+            <table>
+                <caption>TemperatureLog</caption>
+
+                <thead>
+                    <tr>
+                        <th scope="col">Felt</th>
+                        <th scope="col">Datatype</th>
+                        <th scope="col">Egenskap</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr>
+                        <td>Id</td>
+                        <td>INT</td>
+                        <td>Primærnøkkel, IDENTITY(1,1)</td>
+                    </tr>
+                    <tr>
+                        <td>LoggedAt</td>
+                        <td>DATETIME2</td>
+                        <td>
+                            NOT NULL,
+                            standardverdi SYSUTCDATETIME()
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Temperature</td>
+                        <td>FLOAT</td>
+                        <td>NOT NULL, temperatur i °C</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <figcaption>
+                Figur 3: Datamodell med én entitet.
+                Id identifiserer hver rad unikt.
+            </figcaption>
+        </figure>
+
+        <p>
+            Id opprettes automatisk. LoggedAt settes av databasen til tidspunktet for innsetting i UTC. 
+            Det er derfor et lagringstidspunkt, ikke nødvendigvis tidspunktet da en ny prosessverdi ble produsert.
+        </p>
+    </section>
+
+    <section id="nettapp">
+        <h2>Nettapplikasjon og Azure</h2>
+
+        <p>
+            Nettapplikasjonen bruker ASP.NET Core med Razor Pages. 
+            Den er først utviklet mot en lokal SQL Server-database og deretter publisert til Azure App Service med Azure SQL som database <a href="oppsummering.html#kilde-razor-sql">[7]</a> <a href="oppsummering.html#kilde-azure">[8]</a>.
+        </p>
+
+        <h3>Datahenting og visning</h3>
+
+        <p>
+            I <code>Index.cshtml.cs</code> henter <code>OnGetAsync</code> de siste 100 radene ved hjelp av SqlClient. 
+            Radene legges i en liste med Id, tidspunkt og temperatur.
+        </p>
+
+        <p>
+            <code>Index.cshtml</code> bruker listen til å bygge temperaturkortene, grafen og tabellen. Chart.js tegner grafen.
+        </p>
+
+        <ul>
+            <li>Siste lagrede temperatur vises i °C.</li>
+            <li>Siste lagringstidspunkt vises i UTC.</li>
+            <li>Grafen viser opptil 100 målinger.</li>
+            <li>Tabellen viser de 20 nyeste målingene.</li>
+            <li>Siden oppdateres hvert femte sekund.</li>
+        </ul>
+
+        <p>
+            Datahentingen skjer på serveren.
+            Nettleseren får visningen og dataene som trengs til grafen, men skal ikke motta databasepassordet.
+        </p>
+
+        <h3>Periodisk oppdatering</h3>
+
+        <p>
+            Nettsiden leser historikk fra databasen og har ingen direkte forbindelse til OPC UA-serveren. 
+            Oppdatering hvert femte sekund kan gi en kort forsinkelse mellom lagring og visning.
+        </p>
+
+        <p>
+            Statusen Nylig lagret bygger på LoggedAt for siste rad. 
+            Den bekrefter nylig databaseinnsetting, men ikke alene at simulatoren produserer nye prosessverdier.
+        </p>
+
+    </section>
+
+    <p>
+        <a href="resultater.html">
+            Videre til resultater og analyse
+        </a>
+    </p>
+
+</main>
+
+    <footer>
+        <p>Tommy Hansen | Temperaturregulering og overvåking</p>
+    </footer>
+
+</body>
+</html>

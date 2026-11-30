@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="nb">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Temperaturovervåking | Oppsummering og kilder</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Oppsummering og kilder</h1>
+        <p>Konklusjon, videre arbeid og faglig grunnlag</p>
+        <p>Tommy Klepsvik Hansen</p>
+    </header>
+
+    <nav aria-label="Hovedmeny">
+        <a href="index.html">Forside</a>
+        <a href="system.html">System og implementering</a>
+        <a href="resultater.html">Resultater</a>
+        <a href="sikkerhet.html">Sikkerhet og diskusjon</a>
+        <a href="oppsummering.html" aria-current="page">Oppsummering og kilder</a>
+        <a href="video.html">Video</a>
+    </nav>
+
+ <main>
+
+    <section>
+        <h2>Oppsummering</h2>
+
+        <p>
+            Systemet kombinerer lokal temperaturregulering med sentral datalagring og nettbasert overvåking.
+            En Python applikasjon simulerer luftvarmeren og regulerer temperaturen med en diskret PI-regulator.
+        </p>
+
+        <p>
+            Simulatoren skriver temperaturen til en OPC UA-server. 
+            En separat datalogger leser verdien og lagrer den i Azure SQL.
+            Nettapplikasjonen kjører i Azure App Service og viser historikken fra samme database.
+        </p>
+
+        <p>
+            Nettrapporten dokumenterer systemets oppbygning, implementering og resultater.
+        </p>
+    </section>
+
+    <section>
+        <h2>Konklusjon</h2>
+
+        <p>
+            Den modellbaserte frekvensanalysen gir PI-parametrene Kp = 2,29 V/°C og Ti = 6,46 s ved bruk av Ziegler-Nichols-metoden.
+            Simuleringen viser at temperaturen nærmer seg settpunktet på 30 °C.
+        </p>
+
+        <p>
+            Fasemarginen på omtrent 30° og forsterkningsmarginen på 5,6 dB indikerer stabil tilbakekobling for modellen.
+            Marginene viser samtidig begrenset robusthet mot endringer i prosessen og ekstra forsinkelse.
+        </p>
+
+        <p>
+            Demonstrasjonen viser sammenhengende dataflyt fra simulatoren gjennom OPC UA til Azure SQL og videre til nettleseren. 
+            Reguleringen foregår lokalt og er uavhengig av nettapplikasjonens oppdateringsintervall.
+        </p>
+
+        <p>
+            Parameterbinding, separate databasebrukere og TLS med sertifikatkontroll reduserer risikoen ved databasetilgang. 
+            Anonym OPC UA-kommunikasjon, manglende innlogging i nettapplikasjonen og begrenset kontroll av ferske prosessdata er fortsatt svakheter.
+        </p>
+    </section>
+
+    <section>
+        <h2>Videre arbeid</h2>
+
+        <ol>
+            <li>
+                Gjennomføre flere tester og dokumentere temperaturutvikling og dataflyt med oppdaterte skjermbilder.
+            </li>
+            <li>
+                Innføre kontroll av ferske prosessdata med kildetidsstempel, sekvensnummer eller heartbeat.
+            </li>
+            <li>
+                Forbedre OPC UA-sikkerhet, tilgangskontroll og håndtering av kommunikasjonsbrudd.
+            </li>
+        </ol>
+    </section>
+
+    <section id="kilder">
+        <h2>Kilder</h2>
+
+        <p>
+            Kildene gir grunnlag for prosessmodellen, reguleringsanalysen, implementeringen og vurderingen av sikkerhet og personvern.
+            Plott og skjermbilder er hentet fra den utviklede simulatorløsningen.
+        </p>
+
+        <ol>
+            <li id="kilde-modell">
+                Hans-Petter Halvorsen.
+                <a href="https://www.halvorsen.blog/documents/programming/python/resources/powerpoints/Control%20System%20with%20Python%20-%20Air%20Heater%20System.pdf">
+                    Control System with Python - Air Heater System
+                </a>.
+                Prosessmodellen og simulatoren.
+            </li>
+
+            <li id="kilde-frekvens">
+                Hans-Petter Halvorsen.
+                <a href="https://www.halvorsen.blog/documents/programming/python/resources/powerpoints/Frequency%20Response%20with%20Python.pdf">
+                    Frequency Response with Python
+                </a>.
+                Frekvensanalyse med Python.
+            </li>
+
+            <li id="kilde-stabilitet">
+                Hans-Petter Halvorsen.
+                <a href="https://www.halvorsen.blog/documents/automation/resources/Frequency%20Response%20with%20MATLAB%20Examples.pdf">
+                    Frequency Response and Stability Analysis
+                    with MATLAB Examples
+                </a>.
+                Ziegler-Nichols-metoden og stabilitetsmarginer.
+            </li>
+
+            <li id="kilde-opc-python">
+                Hans-Petter Halvorsen.
+                <a href="https://www.halvorsen.blog/documents/programming/python/resources/powerpoints/OPC%20UA%20in%20Python.pdf">
+                    OPC UA in Python
+                </a>.
+                Python-klienter for OPC UA.
+            </li>
+
+            <li id="kilde-opc-server">
+                Hans-Petter Halvorsen.
+                <a href="https://www.halvorsen.blog/documents/technology/resources/resources/opc/OPC%20UA%20Server%20Simulator.pdf">
+                    OPC UA Server Simulator
+                </a>.
+                Integration Objects-serveren og
+                OPC UA-kommunikasjon.
+            </li>
+
+            <li id="kilde-python-sql">
+                Hans-Petter Halvorsen.
+                <a href="https://www.halvorsen.blog/documents/programming/python/resources/powerpoints/Python%20and%20SQL%20Server.pdf">
+                    Python and SQL Server
+                </a>.
+                Databaseforbindelse og datalogging fra Python.
+            </li>
+
+            <li id="kilde-razor-sql">
+                Hans-Petter Halvorsen.
+                <a href="https://www.halvorsen.blog/documents/programming/web/resources/aspnetcore/ASP.NET%20Core%20with%20Razor%20and%20SQL%20Server.pdf">
+                    ASP.NET Core with Razor and SQL Server
+                </a>.
+                Nettapplikasjonens databasekobling.
+            </li>
+
+            <li id="kilde-azure">
+                Hans-Petter Halvorsen.
+                <a href="https://www.halvorsen.blog/documents/technology/cloud//resources/Microsoft%20Azure%20-%20SQL%20Databases%20and%20App%20Services.pdf">
+                    Microsoft Azure - SQL Databases and App Services
+                </a>.
+                Publisering av database og nettapplikasjon i Azure.
+            </li>
+
+            <li id="kilde-html">
+                Hans-Petter Halvorsen.
+                <a href="https://www.halvorsen.blog/documents/programming/web/resources/Create%20Web%20Pages.pdf">
+                    Create Web Pages with HTML and CSS
+                </a>.
+                HTML, CSS og oppbygning av nettrapporten.
+            </li>
+
+            <li id="kilde-sql">
+                OWASP.
+                <a href="https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html">
+                    SQL Injection Prevention Cheat Sheet
+                </a>.
+                Parameteriserte spørringer og begrensede
+                databaseprivilegier.
+            </li>
+
+            <li id="kilde-personopplysninger">
+                Datatilsynet.
+                <a href="https://www.datatilsynet.no/rettigheter-og-plikter/personopplysninger/">
+                    Personopplysninger
+                </a>.
+                Direkte og indirekte identifiserbare opplysninger.
+            </li>
+
+            <li id="kilde-personvern">
+                Datatilsynet.
+                <a href="https://www.datatilsynet.no/rettigheter-og-plikter/personvernprinsippene/">
+                    Personvernprinsippene
+                </a>.
+                Formål, dataminimering og lagringsbegrensning.
+            </li>
+        </ol>
+    </section>
+
+    <section id="bruk-av-ai">
+        <h2>Bruk av AI</h2>
+
+            <p>
+                    AI (ChatGPT) har blitt brukt som verktøy i arbeidet på følgende områder:
+            </p>
+
+        <h3>Leting etter ressurser</h3>
+
+            <p>
+                Nettsiden Halvorsenblog inneholder mange sider, presentasjoner og eksempler.
+                AI har blitt brukt til å spare tid på leting etter informasjon ved å be den
+                om å finne relevante sider og PDF-dokumenter på nettsiden.
+                Dette gjelder spesifikt ressurser som er relevante for luftvarmersimulatoren,
+                frekvensanalyse, OPC UA, SQL og Microsoft Azure. 
+                Nettsiden eller PDF dokumentet har da blitt åpnet opp manuelt, og infomrasjonen har blitt hentet direkte fra den oprinnelige kilden.
+                På denne måten har AI bare blitt brukt som søkeverktøy.
+            </p>
+
+        <h3>Oppslag av HTML-syntaks</h3>
+
+            <p>
+                I stedet for å bruke mye tid på å lete gjennom nettfora og nettsider via Google, har AI blitt brukt som et oppslagsverktøy for å finne relevant HTML-syntaks.
+                I denne oppgaven har AI blitt brukt til å finne ut hvilke HTML-elementer og hvilken syntaks som kan brukes for å legge inn kilder, tabeller og formler på en nettside.
+                AI har kun gitt generelle forklaringer på hvordan dette kan gjøres, uten å utarbeide løsninger spesifikt for min nettside.
+                Kunnskapen fra disse forklaringene har deretter blitt brukt til å implementere løsningene på egen hånd.
+            </p>
+
+        <h3>Rettskriving</h3>
+
+            <p>
+                AI har hjulpet med rettskriving, grammatikk og tydeligere formuleringer på følgende måte:
+                Etter at et utkast til hele rapporten ble skrevet, har noen av avsnittene blitt gjennomgått.
+                Avsnittene har blitt sendt inn til AI, som deretter har kommet med forslag til språklige forbedringer.
+                Etter å ha gjennomgått forslagene fra AI har jeg selv gjort endringer i de opprinnelige avsnittene.
+                Forslagene har ikke blitt kopiert direkte, men har blitt brukt som inspirasjon til hvordan avsnittene kan omformuleres.
+                Jeg har selv ansvar for at den endelige teksten samsvare med løsningen og resultatene, og at den er mitt eget arbeid.
+
+            </p>
+    </section>
+
+    <p>
+        <a href="index.html">Tilbake til forsiden</a>
+    </p>
+
+</main>
+
+    <footer>
+        <p>Tommy Hansen | Temperaturregulering og overvåking</p>
+    </footer>
+
+</body>
+</html>

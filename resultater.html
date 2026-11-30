@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="nb">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Temperaturovervåking | Resultater</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Resultater</h1>
+        <p>Frekvensanalyse, temperaturregulering og dataflyt</p>
+        <p>Tommy Hansen</p>
+    </header>
+
+    <nav aria-label="Hovedmeny">
+        <a href="index.html">Forside</a>
+        <a href="system.html">System og implementering</a>
+        <a href="resultater.html" aria-current="page">Resultater</a>
+        <a href="sikkerhet.html">Sikkerhet og diskusjon</a>
+        <a href="oppsummering.html">Oppsummering og kilder</a>
+        <a href="video.html">Video</a>
+    </nav>
+<main>
+
+    <section>
+        <h2>Innhold på siden</h2>
+
+        <ul>
+            <li><a href="#frekvensanalyse">Luftvarmerens frekvensrespons</a></li>
+            <li><a href="#innstilling">Regulatorinnstilling</a></li>
+            <li><a href="#stabilitet">Stabilitetsmarginer</a></li>
+            <li><a href="#regulering">Simulert reguleringsrespons</a></li>
+            <li><a href="#dataflyt">Lagring og nettbasert overvåking</a></li>
+            <li><a href="#vurdering">Samlet vurdering</a></li>
+        </ul>
+
+        <p>
+            Resultatene omfatter modellbasert frekvensanalyse, simulering av PI-regulering og demonstrasjon av dataflyten til Azure.
+        </p>
+    </section>
+
+    <section id="frekvensanalyse">
+        <h2>Luftvarmerens frekvensrespons</h2>
+
+        <p>
+            Frekvensresponsen beregnes fra prosessmodellen i Python. 
+            Amplituden viser hvordan prosessen forsterker eller demper endringer ved ulike frekvenser. 
+            Fasen viser hvor mye temperaturen ligger etter styresignalet <a href="oppsummering.html#kilde-frekvens">[2]</a>.
+        </p>
+
+        <figure>
+            <img src="bilder/frekvensrespons.png" alt="Bode-plott for luftvarmeren uten regulator. Amplituden faller og fasen blir mer negativ når frekvensen øker.">
+
+            <figcaption>
+                Figur 4: Beregnet frekvensrespons for luftvarmermodellen uten regulator.
+                Frekvensen oppgis i rad/s, amplituden i dB og fasen i grader.
+            </figcaption>
+        </figure>
+
+        <p>
+            Ved lave frekvenser er forsterkningen omtrent konstant. 
+            Når frekvensen øker, faller amplituden.
+            Dette viser at prosessen demper raske endringer mer enn langsomme endringer.
+        </p>
+
+        <p>
+            Fasen blir samtidig mer negativ som følge av tregheten og tidsforsinkelsen i modellen.
+            Fasekurven passerer -180° ved omtrent 0,81 rad/s.
+        </p>
+    </section>
+
+    <section id="innstilling">
+        <h2>Regulatorinnstilling</h2>
+
+        <p>
+            Amplituden ved frekvensen der fasen passerer -180° brukes til å beregne kritisk forsterkning.
+            Den samme frekvensen gir den kritiske perioden.
+            Disse verdiene brukes i Ziegler-Nichols' frekvensresponsmetode <a href="oppsummering.html#kilde-stabilitet">[3]</a>.
+        </p>
+
+        <table>
+            <caption>Beregning av PI-parametere</caption>
+
+            <thead>
+                <tr>
+                    <th scope="col">Størrelse</th>
+                    <th scope="col">Verdi</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <tr>
+                    <td>Kritisk forsterkning Kc</td>
+                    <td> ~5,10 V/°C</td>
+                </tr>
+                <tr>
+                    <td>Kritisk periode Tc</td>
+                    <td>~7,76 s</td>
+                </tr>
+                <tr>
+                    <td>PI-forsterkning Kp = 0,45 · Kc</td>
+                    <td>2,29 V/°C</td>
+                </tr>
+                <tr>
+                    <td>Integraltid Ti = Tc / 1,2</td>
+                    <td>6,46 s</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p>
+            Verdiene er avrundet fra frekvensanalysen. 
+            Kp og Ti brukes videre i den diskrete PI-regulatoren. 
+            Den kritiske forsterkningen og perioden er beregnet fra modellen, ikke funnet ved en fysisk svingetest.
+        </p>
+    </section>
+
+    <section id="stabilitet">
+        <h2>Stabilitetsmarginer</h2>
+
+        <p>
+            Med PI-regulatoren inkludert analyseres sløyfefunksjonen L(s) = C(s)G(s).
+            C(s) beskriver regulatoren, og G(s) beskriver luftvarmeren.
+        </p>
+
+        <figure>
+            <img src="bilder/stabilitetsmarginer.png" alt="Bode-plott for sløyfefunksjonen. Forsterkningsmarginen er 5,6 dB, og fasemarginen er 30,3 grader.">
+
+            <figcaption>
+                Figur 5: Frekvensrespons for sløyfefunksjonen med PI-regulator og luftvarmer.
+                Markeringene viser stabilitetsmarginene.
+            </figcaption>
+        </figure>
+
+        <table>
+            <caption>Stabilitetsmarginer for modellen med PI-regulator</caption>
+
+            <thead>
+                <tr>
+                    <th scope="col">Margin</th>
+                    <th scope="col">Resultat</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <tr>
+                    <td>Fasemargin PM</td>
+                    <td>30,3°</td>
+                </tr>
+                <tr>
+                    <td>Forsterkningsmargin GM</td>
+                    <td>5,6 dB</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p>
+            Fasemarginen leses ved frekvensen der amplituden krysser 0 dB. 
+            Den grønne markeringen viser avstanden fra fasen ved denne frekvensen til -180°.
+        </p>
+
+        <p>
+            Forsterkningsmarginen leses ved frekvensen der fasen passerer -180°. Den røde markeringen viser avstanden fra amplituden ved denne frekvensen til 0 dB <a href="oppsummering.html#kilde-stabilitet">[3]</a>.
+        </p>
+
+        <p>
+            For denne modellen indikerer marginene stabil tilbakekobling. 
+            Fasemarginen på omtrent 30° viser samtidig begrenset robusthet. 
+            Ekstra forsinkelse eller endrede prosessparametere kan redusere marginene.
+        </p>
+
+        <p>
+            Sløyfefunksjonen brukes til stabilitetsanalyse.
+            Temperaturens utvikling over tid vises i simuleringsresultatet nedenfor.
+        </p>
+    </section>
+
+    <section id="regulering">
+        <h2>Simulert reguleringsrespons</h2>
+
+        <p>
+            Simuleringen viser hvordan temperaturen og styresignalet utvikler seg når settpunktet endres fra 21,5 °C til 30 °C etter omtrent 10 sekunder.
+            Styresignalet begrenses til 0-5 V.
+        </p>
+
+        <figure>
+            <img src="bilder/reguleringsrespons.png" alt="Temperaturen stiger fra 21,5 til omtrent 30 grader etter en endring  i settpunktet. Styresignalet når først 5 volt og avtar deretter mot omtrent 2,43 volt.">
+
+            <figcaption>
+                Figur 6: Simulert temperaturregulering.
+                Øverst vises temperatur og settpunkt i °C. 
+                Nederst vises styresignalet i V. Tiden oppgis i sekunder.
+            </figcaption>
+        </figure>
+
+        <p>
+            Styresignalet øker til maksimumsverdien på 5 V etter settpunktsendringen.
+            Temperaturen begynner å stige etter tidsforsinkelsen i modellen.
+        </p>
+
+        <p>
+            Når temperaturen nærmer seg settpunktet, reduseres styresignalet. Responsen har små svingninger før temperaturen stabiliserer seg nær 30 °C.
+        </p>
+
+        <p>
+            I likevekt gir modellen følgende forventede styresignal:
+        </p>
+
+        <p>
+            <strong>
+                u = (30 - 21,5) / 3,5 ≈ 2,43 V
+            </strong>
+        </p>
+
+        <p>
+            Det viste styresignalet nærmer seg denne verdien. Simuleringen viser dermed regulering mot settpunktet med de valgte PI-parametrene.
+        </p>
+    </section>
+
+    <section id="dataflyt">
+        <h2>Lagring og nettbasert overvåking</h2>
+
+        <p>
+            Dataflyten er demonstrert fra simulatoren gjennom OPC UA til Azure SQL og videre til nettapplikasjonen i Azure App Service.
+        </p>
+
+        <ol>
+            <li>
+                Temperaturen vises i Tag7 på OPC UA-serveren.
+            </li>
+            <li>
+                Dataloggeren legger inn nye rader med temperatur og UTC-lagringstidspunkt i Azure SQL.
+            </li>
+            <li>
+                Nettapplikasjonen viser siste lagrede temperatur og historikken fra samme database.
+            </li>
+        </ol>
+
+        <figure>
+            <img src="bilder/nettapplikasjon.png" alt="Nettapplikasjonen viser siste lagrede temperatur, lagringstidspunkt, datastatus og temperaturhistorikk.">
+
+            <figcaption>
+                Figur 7: Nettapplikasjonen viser lagrede simulerte temperaturdata fra Azure SQL. 
+                Temperaturen stiger fra omtrent 21,5 °C og stabiliserer seg nær 30 °C.
+                Statusen Nylig lagret viser nylig databaseinnsetting.
+            </figcaption>
+        </figure>
+
+        <p>
+            Loggeren lagrer data omtrent hvert sekund.
+            Nettsiden oppdateres hvert femte sekund og viser opptil 100 målinger i grafen og de 20 nyeste i tabellen.
+        </p>
+
+        <p>
+            Forskjellen mellom lagringsintervallet og oppdateringen av nettsiden gir en kort forsinkelse i visningen.
+            Tidspunktet LoggedAt beskriver databaseinnsettingen.
+        </p>
+
+        <p>
+            Statusen Nylig lagret bekrefter at databasen nylig har mottatt en rad.
+            Den bekrefter ikke alene at simulatoren produserer nye prosessverdier.
+            OPC UA-serveren kan beholde siste verdi dersom simulatoren stopper.
+        </p>
+
+    </section>
+
+    <section id="vurdering">
+        <h2>Samlet vurdering</h2>
+
+        <p>
+            Frekvensanalysen og simuleringen viser at de valgte PI-parametrene gir stabil regulering for luftvarmermodellen.
+            Temperaturen nærmer seg 30 °C, og styresignalet nærmer seg den forventede likevektsverdien.
+        </p>
+
+        <p>
+            Demonstrasjonen viser også sammenhengende dataflyt mellom lokal simulering, datalogging og nettbasert overvåking.
+            Resultatene dokumenterer simulatorløsningen, men ikke regulering av fysisk utstyr.
+        </p>
+
+        <p>
+            Videre vurdering av datakvalitet, robusthet og sikkerhet finnes under
+            <a href="sikkerhet.html">sikkerhet og diskusjon</a>.
+        </p>
+    </section>
+
+</main>
+
+    <footer>
+        <p>Tommy Hansen | Temperaturregulering og overvåking</p>
+    </footer>
+
+</body>
+</html>

@@ -1,0 +1,180 @@
+/* Felles utseende for hele nettstedet */
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    font-size: 17px;
+    line-height: 1.7;
+    color: #243746;
+    background-color: #f2f5f7;
+}
+
+/* Tittelområdet */
+header {
+    padding: 40px 20px;
+    text-align: center;
+    color: white;
+    background-color: #173b53;
+}
+
+header h1 {
+    margin: 0 0 12px;
+    font-size: 34px;
+    line-height: 1.3;
+}
+
+header p {
+    margin: 6px 0;
+}
+
+/* Navigasjonsmenyen */
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    background-color: #102c40;
+}
+
+nav a {
+    padding: 14px 18px;
+    color: white;
+    text-decoration: none;
+}
+
+nav a:hover,
+nav a[aria-current="page"] {
+    background-color: #246582;
+}
+
+/* Tydelig markering ved bruk av tastaturet */
+a:focus-visible {
+    outline: 3px solid #e9ae28;
+    outline-offset: 3px;
+}
+
+/* Innholdet */
+main {
+    max-width: 1000px;
+    margin: 30px auto;
+    padding: 30px;
+    background-color: white;
+    border: 1px solid #dce3e8;
+    border-radius: 8px;
+}
+
+section {
+    margin-bottom: 35px;
+}
+
+h2 {
+    color: #173b53;
+    line-height: 1.4;
+}
+
+main a {
+    color: #075e83;
+}
+
+main a:hover {
+    text-decoration-thickness: 2px;
+}
+
+/* Bilder og bildetekster */
+figure {
+    margin: 25px 0;
+}
+
+img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+figcaption {
+    margin-top: 10px;
+    font-size: 15px;
+    color: #52616b;
+}
+
+/* Nederst på siden */
+footer {
+    padding: 20px;
+    text-align: center;
+    font-size: 15px;
+    color: #52616b;
+}
+
+/* Tilpasning til mindre skjermer */
+@media (max-width: 600px) {
+    header h1 {
+        font-size: 26px;
+    }
+
+    main {
+        margin: 15px;
+        padding: 20px;
+    }
+
+    nav a {
+        padding: 10px 12px;
+    }
+}
+
+/* Tabeller */
+table {
+    width: 100%;
+    margin: 20px 0;
+    border-collapse: collapse;
+}
+
+caption {
+    margin-bottom: 10px;
+    text-align: left;
+    font-weight: bold;
+}
+
+th,
+td {
+    padding: 12px;
+    border: 1px solid #cbd5dc;
+    text-align: left;
+}
+
+th {
+    background-color: #e6eef3;
+}
+
+tbody tr:nth-child(even) {
+    background-color: #f5f8fa;
+}
+
+/* Kodeutdrag */
+code {
+    font-family: Consolas, monospace;
+}
+
+pre {
+    padding: 20px;
+    overflow-x: auto;
+    background-color: #f2f5f7;
+    border: 1px solid #dce3e8;
+    border-radius: 5px;
+}
+
+/* Luft over overskrifter og plass ved interne lenker */
+h3 {
+    margin-top: 25px;
+}
+
+section {
+    scroll-margin-top: 20px;
+}
+
+/* Videospiller */
+video {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 25px 0;
+    background-color: black;
+    border-radius: 5px;
+}
